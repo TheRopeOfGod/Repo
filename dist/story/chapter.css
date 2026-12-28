@@ -1,0 +1,29 @@
+@font-face{font-family:cin;src:url(../title.woff2)}@font-face{font-family:bar;src:url(../ui.woff2)}
+:root{--big:cin,serif;--gold:#e5b977}
+#title{padding:7vh 6vw;background:linear-gradient(0deg,#080504fa,transparent 95%),linear-gradient(90deg,#090505c7,transparent),var(--shot) center/cover}
+#title .ar{font:18px bar;letter-spacing:.18em;text-transform:uppercase;margin-bottom:12px}
+#title .ep{font-size:clamp(18px,1.6vw,24px);max-width:28em}
+.go,.ghost,.home,.top button,.pic,#goal,#notice{font-family:bar;letter-spacing:.04em}
+.go,.home,.ghost,.top button{font-weight:400;text-transform:uppercase;letter-spacing:.1em}
+.go{background:#982919;color:#fff4d8;box-shadow:inset 0 0 0 1px #e59356b0}
+.go:hover{background:#bb321f}
+.home{display:inline-block;color:var(--gold);text-decoration:none;font-size:17px;padding:.68em .9em;border-bottom:1px solid #e6bd7360;text-align:center;margin:4px 0}
+.home:hover{color:white;background:#9c452850}
+#title .home{position:absolute;top:3.5vh;left:5vw}
+#title .pic{display:none}
+#title #bar{margin-top:24px}
+#menu .in,#end .in{padding:clamp(14px,3vw,34px);border-block:1px solid #d5ac6d99;background:#190f09a6}
+.sheet{backdrop-filter:blur(8px);background:#070502ad}
+#goal{padding:9px 26px 10px 24px;left:0;background:linear-gradient(90deg,#130905cc 28%,transparent);font-weight:400}
+.top{right:2vw;top:2vh;gap:4px}
+.top button{background:#11080588;border:1px solid #f8edde60;border-radius:4px;min-height:37px;font-size:15px}
+#expand{font-size:22px;line-height:1}
+#cap{font:clamp(18px,1.75vw,28px)/1.4 Georgia,serif;filter:drop-shadow(0 1px 5px #000)}
+#cap b{font:18px bar;text-transform:uppercase;letter-spacing:.14em}
+#hint{top:auto;bottom:6vh;max-width:80%;width:max-content}
+#hp i{background:linear-gradient(90deg,#ab261d,#f19c70)}
+#mark b{width:13px;height:13px;border:2px solid #fff3d4;box-shadow:0 0 0 2px #361409ac,0 1px 8px #000}
+body.clean :is(#goal,#hp,#hint,#notice,#mark,.top,.tag){opacity:0!important}
+#choice .opts{grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr))}
+@media(max-height:520px){#title .ar{font-size:15px}#title h1{font-size:28px}#title #bar{margin-top:12px}.sheet{padding:10px}#menu .in{display:grid;grid-template-columns:1fr 1fr;gap:6px}#menu .ks{grid-column:1/-1;grid-template-columns:1fr 1fr;font-size:15px}#hint{bottom:3vh}#title{padding-bottom:4vh}}
+@media(pointer:coarse){#hint{bottom:30vh;max-width:48%}.top button{font-size:13px;padding:4px 7px}#goal{font-size:16px;max-width:50vw;padding-left:12px}}

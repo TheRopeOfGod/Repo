@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no,viewport-fit=cover">
+<title>Mukhtar Al-Thaqafi — The Night of Kufa</title>
+<link rel=preload as=font href="title.woff2" crossorigin><link rel=preload as=image href="cover.webp">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div id=titlebg></div><canvas id=ashes></canvas>
+<main id=menu>
+<section id=logo>
+<svg viewBox="0 0 300 46" fill="none" stroke="currentColor" aria-hidden="true">
+<defs><path id=p d="M150 2L155 12L150 23L145 12Z M150 7L152 12L150 16L148 12Z"/></defs>
+<path d="M12 23H120l7 -3 4 3 -4 3 -7 -3M288 23H180l-7 -3 -4 3 4 3 7 -3" stroke-width=".8"/>
+<use href="#p"/><use href="#p" transform="rotate(45 150 23)"/><use href="#p" transform="rotate(90 150 23)"/><use href="#p" transform="rotate(135 150 23)"/><use href="#p" transform="rotate(180 150 23)"/><use href="#p" transform="rotate(225 150 23)"/><use href="#p" transform="rotate(270 150 23)"/><use href="#p" transform="rotate(315 150 23)"/></svg>
+<h1>Mukhtar</h1><h2>Al-Thaqafi</h2></section>
+<nav id=choices></nav></main>
+<div id=tools><button id=sound aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id=waves d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button><button id=full aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></div>
+<footer><span><svg viewBox="0 0 24 24"><path d="M12 22S4.5 14 4.5 9a7.5 7.5 0 1 1 15 0C19.5 14 12 22 12 22Z"/><circle cx=12 cy=9 r=2.6 /></svg>Kufa, Iraq <b>◆</b> 685 CE</span><aside><kbd>↑</kbd><kbd>↓</kbd> Navigate　 <kbd>Enter</kbd> Select</aside></footer>
+<div id=overlay hidden><section id=panel></section></div>
+<div id="gallery" hidden><div id="compare"><img id="new" alt="Upgraded game"><img id="old" alt="Original game"><i></i><input aria-label="Compare original and upgraded rendering" type="range" min="0" max="100" value="28"></div>
+<div class="gallerybar"><button id="leave">Back</button><button id="prev" aria-label="Previous scene">‹</button><strong></strong><button id="next" aria-label="Next scene">›</button></div></div>
+<audio id=score loop preload="none" src="road.mp3"></audio>
+<script src="main.js" defer></script></body></html>

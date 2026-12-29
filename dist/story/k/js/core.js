@@ -64,10 +64,10 @@ export class Stage{
   mat(vs,fs,extra={},opt={}){return new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:HEAD+'#define dFdx(q) (q)\n#define dFdy(q) (q)\n#define fwidth(q) (q)\n'+vs,fragmentShader:HEAD+fs,uniforms:{...this.U,...extra},...opt});}
   mesh(g,m,sc=this.scene){const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.matrixAutoUpdate=false;sc.add(o);return o;}
   rt(w,h,o={}){return new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,stencilBuffer:false,generateMipmaps:false,...o});}
-  full(m,t){this.r.setRenderTarget(t);this.qm.material=m;this.r.render(this.qs,this.qc);}
+  full(m,t){this.r.setRenderTarget(t);if(!t)this.r.clearDepth();this.qm.material=m;this.r.render(this.qs,this.qc);}
   lights(){const S=this.U.uSun.value,K=this.sky,gr=(K.E[0]*Math.max(S.z,0)*.10+K.A[0]*.30),n=900,C=[...Array(9)].map(()=>[0,0,0]);for(let i=0;i<n;i++){const z=1-2*(i+.5)/n,a=i*2.399963,r=Math.sqrt(1-z*z),x=r*Math.cos(a),y=r*Math.sin(a),c=z>-.02?skyJS([x,y,z],S,K):[gr,gr*.78,gr*.55],Y=[.282095,.488603*y,.488603*z,.488603*x,1.092548*x*y,1.092548*y*z,.315392*(3*z*z-1),1.092548*x*z,.546274*(x*x-y*y)];Y.forEach((w,k)=>{for(let j=0;j<3;j++)C[k][j]+=w*c[j]*4*Math.PI/n;});}const A=[Math.PI,...Array(3).fill(2*Math.PI/3),...Array(5).fill(Math.PI/4)];const wm=this.el>-2?.06:.06;C.forEach((c,k)=>{const l=c[0]*.25+c[1]*.6+c[2]*.15;this.U.uSH.value[k].set(...c.map((v,j)=>(v*(1-wm)*(this.el>-2?[.76,.81,.94][j]:[.76,.89,1.06][j])+l*[1.13,.985,.83][j]*wm)*A[k]));});}
   async tex(url,srgb,rep){const b=await(await fetch(url)).blob(),im=await createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none',imageOrientation:'flipY'}),t=new THREE.Texture(im);t.flipY=false;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=this.q.aniso;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.needsUpdate=true;return t;}
-  async load(base){this.U.tClouds={value:await this.tex("day.webp")};const im=await createImageBitmap(await(await fetch(base+'lut.png')).blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const d=x.getImageData(0,0,im.width,im.height).data,n=im.height,L=new Uint8Array(n*n*n*4);for(let b=0;b<n;b++)for(let g=0;g<n;g++)for(let r=0;r<n;r++){const s=((n-1-g)*n*n+b*n+r)*4,o=(b*n*n+g*n+r)*4;L[o]=d[s];L[o+1]=d[s+1];L[o+2]=d[s+2];L[o+3]=255;}
+  async load(base){this.U.tClouds={value:await this.tex("euphrates.webp")};const im=await createImageBitmap(await(await fetch(base+'lut.png')).blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const d=x.getImageData(0,0,im.width,im.height).data,n=im.height,L=new Uint8Array(n*n*n*4);for(let b=0;b<n;b++)for(let g=0;g<n;g++)for(let r=0;r<n;r++){const s=((n-1-g)*n*n+b*n+r)*4,o=(b*n*n+g*n+r)*4;L[o]=d[s];L[o+1]=d[s+1];L[o+2]=d[s+2];L[o+3]=255;}
     const lt=new THREE.Data3DTexture(L,n,n,n);lt.format=THREE.RGBAFormat;lt.minFilter=lt.magFilter=THREE.LinearFilter;lt.needsUpdate=true;this.lut=lt;
     const S=64,N=new Uint8Array(S*S*S*4),rnd=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(77),lat=k=>Float32Array.from({length:k*k*k},rnd),smp=(A,k,x,y,z)=>{const X=x*k/S,Y=y*k/S,Z=z*k/S,i=Math.floor(X),j=Math.floor(Y),m=Math.floor(Z);let u=X-i,v=Y-j,w=Z-m;u=u*u*(3-2*u);v=v*v*(3-2*v);w=w*w*(3-2*w);const g=(a,b,c)=>A[((c%k)*k+(b%k))*k+(a%k)],a=g(i,j,m)*(1-u)+g(i+1,j,m)*u,b=g(i,j+1,m)*(1-u)+g(i+1,j+1,m)*u,c=g(i,j,m+1)*(1-u)+g(i+1,j,m+1)*u,d2=g(i,j+1,m+1)*(1-u)+g(i+1,j+1,m+1)*u;return(a*(1-v)+b*v)*(1-w)+(c*(1-v)+d2*v)*w;};
     const F=[[4,.5],[8,.28],[16,.15],[32,.07]].map(([k,a])=>[lat(k),k,a]),H=[[8,.4],[16,.3],[32,.3]].map(([k,a])=>[lat(k),k,a]);for(let z=0,o=0;z<S;z++)for(let y=0;y<S;y++)for(let x=0;x<S;x++,o+=4){let a=0,b=0;for(const[A,k,am]of F)a+=am*smp(A,k,x,y,z);for(const[A,k,am]of H)b+=am*smp(A,k,x,y,z);N[o]=Math.max(0,Math.min(255,(.5+(a-.5)*1.75)*255));N[o+1]=Math.max(0,Math.min(255,(.5+(b-.5)*1.9)*255));N[o+2]=255*rnd();N[o+3]=255;}
@@ -86,11 +86,11 @@ export class Stage{
        
        vec2 bearing=normalize(d.xy+vec2(.0001));
        float dir=atan(bearing.x,bearing.y)/3.14159265;
-       float az=.5+.5*sin(2.4*sin(dir*3.14159265)+.18+uTime*.0008);
-       float elev=clamp(.015+max(0.,d.z)*1.22,0.,.99);
+       float az=1.-abs(fract(dir+.82+uTime*.00007)*2.-1.);
+       float elev=clamp(.185+max(0.,d.z)*.91,0.,.99);
        vec3 skyTex=textureLod(tClouds,vec2(az,elev),0.).rgb;
        float visibleSky=smoothstep(-.01,.066,d.z)*(1.-smoothstep(.59,.98,d.z));
-       vec3 plates=pow(skyTex,vec3(2.35))*vec3(.48,.97,1.46);
+       vec3 plates=pow(skyTex,vec3(2.35))*vec3(.67,1.02,1.38);
        vec3 afterDark=c*.41+plates*vec3(.003,.009,.017);
        c=mix(c,mix(plates,afterDark,smoothstep(.02,.4,uStar)),visibleSky*.995);
        c+=uSunE*.018*pow(mu,85.);c+=mix(uSunE*5.5,vec3(1.35,1.4,1.45)*(.72+.35*n3(d*14.)),step(.3,uStar))*smoothstep(mix(.99985,.99975,step(.3,uStar)),mix(.99993,.99982,step(.3,uStar)),mu)*(1.-ci2*.6);o=vec4(ok(c),1.);}`,{},{depthWrite:false,depthFunc:THREE.LessEqualDepth}));this.skyM.renderOrder=60;

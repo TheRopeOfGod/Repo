@@ -29,7 +29,7 @@ export async function grove(S,K){
   for(let [i,j] of [[0,0],[1,0],[1,1],[0,1]]){
    let a=(i-.5)*w,b=(j-.5)*h
    L.push(x+a*cs-b*ty*sn,y+a*sn+b*ty*cs,z+b*tx)
-   C.push((k%2+(flip?1-i:i)*.986+.007)*.5,(1-Math.floor(k/2)+.007+j*.986)*.5,k===1?1-j:j,light)
+   C.push((k%2+(flip?1-i:i)*.986+.007)*.5,(1-Math.floor((k%4)/2)+.007+j*.986)*.5,k===1?1-j:j,light+(k>=4?3:0))
    E.push(sn*tx,-cs*tx,ty+.45)
   }
   J.push(l,l+1,l+2,l,l+2,l+3)
@@ -106,6 +106,28 @@ export async function grove(S,K){
  }
  for(let i=0;i<1000;i++){let x=R()*36+80,y=R()*30+36;if(K.h(x,y)>.4)continue;let z=ground(x,y)
  if(K.h(x+1.2,y)>.8||K.h(x-1.2,y)>.8||K.h(x,y+1.2)>.8||K.h(x,y-1.2)>.8)tuft(x,y,z,.2+R()*.72,R()>.23?2:3)}
+  // A ribbon of shade and thick reed beds above the river. Plant in world
+ // space so individual tufts follow the uneven shoreline.
+ for(let i=0;i<42;i++){
+  const y=-146+i*7.8+R()*3,x=191+12*sin(y*.012)+4*sin(y*.041)+R()*11
+  if(K.h(x,y)<.1&&Math.hypot(x-193,y-28)>4)tree(x,y,.75+R()*.7)
+ }
+ for(let i=0;i<(S.q.parts>1000?3200:1550);i++){
+  let y=R()*324-148,x=215+12*sin(y*.012)+4*sin(y*.041)-R()**2*24+R()*1.7
+  let z=ground(x,y)
+  if(z< -2.04||K.h(x,y)>.4)continue
+  let size=.36+R()*.79+(z<-.5?.46:0),a=R()*Math.PI
+  for(let j=0;j<2;j++)card(x,y,z+size*.39,size*1.1,size,a+j*1.58,4+(z>-.5&&i%3===0?2:1),R()*.35-.17,.78+R()*.27)
+ }
+ for(let [x,y] of [...K.spot.well,[64.8,10.6],[54.8,12.1],[65,28.6],[54.6,34],[54.3,55],[64,51],[97,55]]){
+  for(let i=0;i<85;i++){
+   let a=R()*6.28,d=.96+R()**2*3.4,u=x+sin(a)*d,v=y+cos(a)*d
+   if(K.h(u,v)>.18||u>57&&u<62&&v<60&&v>0)continue
+   let size=.16+R()**2*.65
+   for(let j=0;j<2;j++)card(u,v,ground(u,v)+size*.4,size*1.18,size,a+j*1.49,5+i%2,R()*.23,.76+R()*.39)
+  }
+ }
+ const bankTex=await S.tex("bank.webp")
  const skin=COMMON+`in vec3 p,n;in vec2 uv0;out vec4 o;
  void main(){vec3 N=sn(n);float h=uv0.y;float a=n3(p*15.),b=n3(vec3(p.xy*7.,p.z*.77));float metal=step(.5,uv0.x)*step(uv0.x,1.5);
  vec3 c=mix(vec3(.045,.018,.009),vec3(.26,.139,.058),a*b*1.52);
@@ -113,26 +135,26 @@ export async function grove(S,K){
  c=mix(c,vec3(.65,.326,.072),metal);
  if(uv0.x>1.5&&uv0.x<2.5){o=vec4(fog(vec3(6.,1.98,.31)*(.67+.33*sin(h*22.+1.8))*(1.+.06*sin(uTime*5.+p.x)),p),1.);return;}
  N=bumpN(p,N,.009*b+.002*a,1.);o=vec4(ok(fog(lit(p,N,c,.82-.5*metal,.03,0.,metal,.88,sunShadow(p,N,gl_FragCoord.xy)),p)),1.);}`
- const fs=COMMON+`uniform float uStar;uniform sampler2D tLeaves;in vec3 p,n;in vec4 uv0;out vec4 o;
- void main(){vec4 tex=texture(tLeaves,uv0.xy);
+ const fs=COMMON+`uniform float uStar;uniform sampler2D tLeaves,tBank;in vec3 p,n;in vec4 uv0;out vec4 o;
+ void main(){vec4 tex=uv0.w>2.?texture(tBank,uv0.xy):texture(tLeaves,uv0.xy);
  vec2 f=fract(uv0.xy*2.);
  float cut=1.;
- if(uv0.y<.5){
+ if(uv0.w>2.)cut=1.;else if(uv0.y<.5){
     float arch=1.-pow(abs(f.x-.5)*2.,2.);
     cut=smoothstep(.018,.19,min(f.x,1.-f.x))*smoothstep(-.04,.17,arch-f.y+.22*sin(f.x*62.+f.y*7.)+.12*sin(119.*f.x+f.y*9.1)-.13);
  }else if(uv0.x>.5){
     cut=smoothstep(.0,.10,min(f.x,1.-f.x))*smoothstep(.0,.06,1.-f.y);
  }
  float alpha=smoothstep(.27,.75,tex.a*cut*smoothstep(.0,.13,f.y+step(.5,uv0.y)));if(alpha<.24||distance(uCam,p)<.95)discard;
- vec3 N=normalize(vec3(n.xy*.4,.65+.34*uv0.z));vec3 c=pow(tex.rgb,vec3(2.12))*vec3(.65,.82,.64)*uv0.w;
+ vec3 N=normalize(vec3(n.xy*.4,.65+.34*uv0.z));vec3 c=pow(tex.rgb,vec3(2.12))*vec3(.72,.94,.62)*(uv0.w>2.?uv0.w-3.:uv0.w);
  float sh=sunShadow(p,N,gl_FragCoord.xy),trans=pow(max(0.,dot(normalize(p-uCam),uSun)),3.);
  c=mix(c,vec3(dot(c,vec3(.26,.64,.10))),.17+.38*uStar);vec3 E=skyLight(N)*(.36+.51*uv0.z)+uSunE*(.55+.52*trans)*sh+lampE(p,N);
  o=vec4(ok(fog(c*(E*.33+.005),p)),alpha);}`
  for(let leaf of [0,1]){
   const vs=`in vec3 position,normal;in vec${leaf?4:2} uv;out vec3 p,n;out vec${leaf?4:2} uv0;uniform mat4 uM;uniform float uTime,uGust;
   void main(){p=position;n=normal;uv0=uv;${leaf?'p.x+=sin(uTime*2.35+p.y*.89+p.z)*(.026+uGust*.12)*uv.z; p.y+=cos(p.x*3.+uTime*2.)*.026*uv.z;':''}gl_Position=uM*vec4(p,1.);}`
-  let uniforms={uM:S.U.uVP,tLeaves:{value:leaves}},opts={side:T.DoubleSide,alphaToCoverage:!!leaf}
-  const sun=S.mat(vs,leaf?fs:skin,uniforms,opts),shadow=S.mat(vs,(leaf?'in vec4 uv0;uniform sampler2D tLeaves;':'')+'out vec4 o;void main(){'+(leaf?'if(texture(tLeaves,uv0.xy).a<.45)discard;':'')+'o=vec4(1.);}',{...uniforms,uM:K.bm},{side:T.DoubleSide})
+  let uniforms={uM:S.U.uVP,tLeaves:{value:leaves},tBank:{value:bankTex}},opts={side:T.DoubleSide,alphaToCoverage:!!leaf}
+  const sun=S.mat(vs,leaf?fs:skin,uniforms,opts),shadow=S.mat(vs,(leaf?'in vec4 uv0;uniform sampler2D tLeaves,tBank;':'')+'out vec4 o;void main(){'+(leaf?'if((uv0.w>2.?texture(tBank,uv0.xy).a:texture(tLeaves,uv0.xy).a)<.45)discard;':'')+'o=vec4(1.);}',{...uniforms,uM:K.bm},{side:T.DoubleSide})
   for(let q of tiles.values()){
    const p=leaf?q.L:q.P;if(!p.length)continue
    const g=new T.BufferGeometry()

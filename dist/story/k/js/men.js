@@ -7,25 +7,108 @@ export class Man{
   constructor(P,env,o={}){this.P=P;this.T=P.T;env.m=this;this.env=env;this.o=o;this.z=0;this.vy=0;this.up=0;this.hp=this.max=o.hp||60;this.in={x:0,y:0,yaw:0};this.goal=null;this.face=null;this.look=null;this.t=Math.random()*9;this.act=null;this.skip=0;w.men.push(this);}
   get p(){return this.T.pos;}
   head(){return this.P.headPos?this.P.headPos():this.T.at('head',[0,.06,1.66]);}
-  put(x,y,yaw,z=0){const T=this.T;this.z=z;this.up=0;T.air=0;T.teleport(x,y,yaw);T.pos[2]=this.env.ground(x,y);T.hipz=null;T.layers=[];this.goal=null;this.act=null;return this;}
+  put(x,y,yaw,z=0){const T=this.T;if(T.climbing||this.act?.n==="climb"){T.over=T.climbing=null;T.frozen=this.ghost=0}this.z=z;this.up=0;T.air=0;T.teleport(x,y,yaw);T.pos[2]=this.env.ground(x,y);T.hipz=null;T.layers=[];this.goal=null;this.act=null;return this;}
   show(v){this.P.on=v;this.P.show?.(v);}
   go(x,y,o={}){return new Promise(r=>{const L=o.path===false?[[x,y]]:null;this.goal={x,y,top:o.top||1.45,near:o.near||.45,L,i:0,r,t:0};if(!L)w.jobs.push(()=>{const g=this.goal;if(!g||g.x!==x||g.y!==y)return;const q=w.K.path([this.p[0],this.p[1]],[x,y]);g.L=q&&q.length?q:[[x,y]];g.i=0;});});}
   halt(){const g=this.goal;this.goal=null;g?.r?.();}
   steer(dt){const g=this.goal,T=this.T;if(!g||!g.L)return null;g.t+=dt;let q=g.L[Math.min(g.i,g.L.length-1)];while(g.i<g.L.length-1&&dist(q,T.pos)<.75){g.i++;q=g.L[g.i];}const last=g.i>=g.L.length-1,d=dist(q,T.pos);if((last&&d<g.near)||g.t>90){this.goal=null;g.r?.();return null;}
     if(T.moved<.004&&T.speed>.3){g.st=(g.st||0)+dt;if(g.st>1.2){g.st=0;g.i=Math.min(g.i+1,g.L.length-1);}}else g.st=0;return{x:0,y:last?clamp(.35+d*.7,.3,1):1,yaw:Math.atan2(q[0]-T.pos[0],q[1]-T.pos[1]),top:g.top};}
   // one step for the body: walk, turn, look, then find out what is under the feet
-  body(dt,inp){const T=this.T;T.fist=this.armed&&this.hp>0?{R:1}:null;const i=inp||this.steer(dt)||{x:0,y:0,yaw:0};if(this.face&&i.face===undefined&&!(Math.hypot(i.x,i.y)>.05)){const f=this.face.p||this.face;const a=typeof f==='number'?f:Math.atan2(f[0]-T.pos[0],f[1]-T.pos[1]);if(Math.abs(wrap(a-T.yaw))>.10)i.face=a;}
-    const L=this.look;T.gaze=L?(L.head?L.head():L):null;if(this.P.look!==undefined||this.P.XF)this.P.look=T.gaze;const h0=T.hipz;this.P.update(dt,i);if(!this.ghost)this.footing(dt);}
+  body(dt,inp){const T=this.T;T.fist=!T.climbing&&this.armed&&this.hp>0?{R:1}:null;const i=inp||this.steer(dt)||{x:0,y:0,yaw:0};if(this.face&&i.face===undefined&&!(Math.hypot(i.x,i.y)>.05)){const f=this.face.p||this.face;const a=typeof f==='number'?f:Math.atan2(f[0]-T.pos[0],f[1]-T.pos[1]);if(Math.abs(wrap(a-T.yaw))>.10)i.face=a;}
+    const L=T.climbing?null:this.look;T.gaze=L?(L.head?L.head():L):null;if(this.P.look!==undefined||this.P.XF)this.P.look=T.gaze;const h0=T.hipz;this.P.update(dt,i);if(!this.ghost)this.footing(dt);}
   footing(dt){const T=this.T,K=w.K,x=T.pos[0],y=T.pos[1],h=K.h(x,y),air=T.air||0,lim=this.z+air+.62,nz=h<=lim?h:Math.min(this.z,h),d=nz-this.z;
     if(!this.ghost&&!this.mounted){let ax=0,ay=0;for(const m of w.men){if(m===this||!m.P.on||m.ghost||m.state==='out')continue;const dx=x-m.p[0],dy=y-m.p[1];if(Math.abs(dx)>.62||Math.abs(dy)>.62)continue;const q=Math.hypot(dx,dy);if(q<.62&&q>.001&&Math.abs(m.z-this.z)<1.2){const k=(.62-q)*(this===w.hero?.25:.55);ax+=dx/q*k;ay+=dy/q*k;}}if(ax||ay){const c=K.collide(x+ax,y+ay,.34,this.z+air);T.pos[0]=c[0];T.pos[1]=c[1];}}
     if(!this.up){if(d<-.55){this.up=1;this.vy=0;T.air=-d;T.hipz+=d;this.drop=-d;this.fallL=T.play('jump1',{fade:.18,out:.16,loop:true,slot:'main'});}this.z=nz;}
     else{if(d){T.air=Math.max(0,air-d);T.hipz+=d;this.z=nz;this.drop=Math.max(this.drop||0,T.air);}this.vy-=13.5*dt;T.air+=this.vy*dt;if(T.air<=0){T.air=0;this.up=0;if(this.fallL){this.fallL.bye=1;this.fallL=null;}this.land?.(this.vy);}}}
   jump(v=4.4){if(this.up||this.ghost)return;this.up=1;this.vy=v;this.drop=0;this.T.air=.01;this.fallL=this.T.play('jump1',{fade:.10,out:.16,loop:true,slot:'main'});}
-  // a ledge in front of him: how high, how far
-  ledge(rng=1.05){const T=this.T,fx=Math.sin(T.yaw),fy=Math.cos(T.yaw),K=w.K,z=this.z+(T.air||0);for(let d=.2;d<=rng;d+=.1){let h=K.h(T.pos[0]+fx*d,T.pos[1]+fy*d);if(h>z+.62){for(let q=d+.1,e=d+.85;q<=e;q+=.1){const h2=K.h(T.pos[0]+fx*q,T.pos[1]+fy*q);if(h2>h+.3&&h2-z<=4.4){h=h2;d=q;}}const e=K.h(T.pos[0]+fx*(d+.55),T.pos[1]+fy*(d+.55)),e2=K.h(T.pos[0]+fx*(d+.95),T.pos[1]+fy*(d+.95));if(h-z>4.4)return null;const thin=e<h-.5;return{d,h,H:h-z,over:thin,to:thin?Math.max(e,e2<h-.5?e2:e):h,far:thin?d+.95:d+.55};}}return null;}
-  climb(g){const T=this.T,fx=Math.sin(T.yaw),fy=Math.cos(T.yaw),p0=[...T.pos],z0=this.z+(T.air||0),dur=g.H<1.35?.62:g.H<2.4?1.05:.75+g.H*.36,b=g.H<1.35?.25:.62,ex=p0[0]+fx*g.d,ey=p0[1]+fy*g.d,gr=ground(ex,ey);this.ghost=1;this.up=0;this.fallL&&(this.fallL.bye=1);T.frozen=1;const l=T.play(g.H<1.35?'jump0':'jump1',{fade:.12,out:.25,loop:g.H>=1.35,hold:true,slot:'main',rate:1.2});const zb=this.z;
-    this.act={n:'climb',t:0,dur,f:(t)=>{const u=clamp(t/dur,0,1),a=clamp(u/b,0,1),c=clamp((u-b)/(1-b),0,1),ea=a*a*(3-2*a),ec=c*c*(3-2*c),zt=z0+Math.max(0,g.H-.95)*ea+Math.min(g.H,.95)*ec-(g.over?(g.h-g.to)*sm(.55,1,c):0),k=(g.d-.30)*ea+(g.far-(g.d-.30))*(g.over?c:sm(.25,1,c));T.pos[0]=p0[0]+fx*k;T.pos[1]=p0[1]+fy*k;T.air=zt-zb;const hw=sm(0,.12,u)*(1-sm(.72,.95,u)),pull=Math.sin(u*PI*(g.H>2.4?5:2))*.05;T.over={};for(const[s,q]of[['L',-1],['R',1]])T.over[s]={w:hw,p:[ex+fx*.06+fy*q*.23,ey+fy*.06-fx*q*.23,gr+(g.H>2.6&&a<.75?z0+1.95+(g.H-1.95)*a/.75+pull*q:g.h)+.015],world:1,d:[fx*.7,fy*.7,.55],n:[fx*.45,fy*.45,-.8],e:[q*.8,-.3,-.45],c:.35};T.gaze=null;
-      if(u>=1){T.over=null;T.frozen=0;this.ghost=0;l&&(l.bye=1);const nz=g.over?g.to:g.h;this.z=nz;T.hipz+=nz-zb;T.air=0;if(g.over&&w.K.h(T.pos[0],T.pos[1])<nz-.6){}return true;}}};}
+  // Preserve the entry face even where a parapet rises behind the wall.
+  ledge(rng=1.12,yaw=this.T.yaw){
+    const [x,y]=this.p,K=w.K,z=this.z+(this.T.air||0)
+    const ladder=K.ladd.find(l=>{
+      const dx=l.w[0]-x,dy=l.w[1]-y
+      return z<.6&&Math.abs(wrap(yaw-l.yaw))<.86&&Math.hypot(dx,dy)<1.02&&
+        Math.abs(dx*Math.cos(l.yaw)-dy*Math.sin(l.yaw))<.42
+    })
+    if(ladder)yaw=ladder.yaw
+    const limit=ladder?Math.max(4.4,ladder.h+1):4.4
+    const probe=a=>{
+      const fx=Math.sin(a),fy=Math.cos(a),at=d=>K.h(x+fx*d,y+fy*d)
+      let d=.08
+      while(d<=rng&&at(d)<=z+.62)d+=.04
+      if(d>rng)return null
+      let h=at(d)
+      if(h-z>limit+.001)return null
+      // Step past a shallow lip only if the landing is clear on the other side.
+      for(let t=d+.08;t<=d+.72;t+=.08){
+        const top=at(t)
+        if(top<z+.4)break
+        if(top-z>limit+.001)break
+        h=Math.max(h,top)
+      }
+      for(const inset of [.65,.85,1.05,1.25,.45]){
+        const far=d+inset,to=at(far),X=x+fx*far,Y=y+fy*far
+        if(to>h+.12||to<z-.55||to<h-1.25&&h-z>2.3)continue
+        if(K.collide(X,Y,.34,to)[2])continue
+        if([-.18,.18].some(s=>K.h(X+fy*s,Y-fx*s)<to-.52))continue
+        let blocked=false
+        for(let t=d;t<far;t+=.06)if(at(t)>h+.12)blocked=true
+        if(!blocked)return{d,h,H:h-z,to,far,yaw:a,over:to<h-.1}
+      }
+      return null
+    }
+    // Estimate the wall normal from the local height field. Do not swivel to a side wall.
+    let g=probe(yaw)
+    if(!g||ladder)return g
+    const ex=x+Math.sin(yaw)*g.d,ey=y+Math.cos(yaw)*g.d
+    let nx=0,ny=0
+    for(let i=0;i<32;i++){
+      const a=i*PI/16,dx=Math.sin(a),dy=Math.cos(a)
+      if(K.h(ex+.31*dx,ey+.31*dy)>z+.62){nx+=dx;ny+=dy}
+    }
+    if(Math.hypot(nx,ny)>4){
+      const a=Math.atan2(nx,ny)
+      if(Math.abs(wrap(a-yaw))<.91){
+        const straight=probe(a)
+        if(straight&&Math.abs(straight.h-g.h)<.6)g=straight
+      }
+    }
+    return g
+  }
+  climb(g){
+    const T=this.T,yaw=g.yaw,fx=Math.sin(yaw),fy=Math.cos(yaw),[x,y]=T.pos
+    const ex=x+fx*g.d,ey=y+fy*g.d,base=this.z,edge=ground(ex,ey),H=g.H
+    const dur=.54+.41*H,reach=Math.min(1.43,H*.82),rise=H-reach
+    const approach=Math.max(0,g.d-.43),grip=Math.min(.29,.34/dur),crest=1-Math.min(.67,.87/dur)
+    this.ghost=1;this.up=0;this.look=null;this.ov=0;this.drawT=0
+    T.layers=[];T.push=null;T.sa=T.turn=T.speed=T.lookW=0;T.frozen=1;T.yaw=yaw
+    T.feet={L:{w:0},R:{w:0}}
+    this.act={n:'climb',t:0,dur,f:t=>{
+      const u=clamp(t/dur,0,1),a=sm(0,crest,u),c=clamp((u-crest)/(1-crest),0,1)
+      // Stay outside the wall until the hips clear the rim, then travel forward.
+      const k=approach*sm(0,grip,u)+(g.far-approach)*sm(.37,.99,c)
+      T.yaw=yaw;T.turn=0;T.pos[0]=x+fx*k;T.pos[1]=y+fy*k
+      const lift=rise*a+reach*sm(0,.78,c)+(g.to-g.h)*sm(.78,1,c)
+      T.air=lift
+      const w=sm(0,grip,u)*(1-sm(.72,1,c)),wave=Math.sin(rise*a*PI/.45),pull=sm(.02,.48,c)*(1-sm(.52,.98,c))
+      T.climbing={w,wave,pull,c,edge:g.d-k,yaw}
+      T.over={}
+      for(const [side,q] of [['L',-1],['R',1]]){
+        const gripZ=Math.min(H,lift+1.66+q*.17*wave)
+        const onTop=sm(H-.14,H,gripZ)
+        const depth=.11*onTop-.04
+        T.over[side]={w:sm(0,grip,u)*(1-sm(.38,.74,c)),
+          p:[ex+fx*depth+fy*q*.24,ey+fy*depth-fx*q*.24,edge+base+gripZ+.035],
+          world:1,d:[fx*(.15+.8*onTop),fy*(.15+.8*onTop),1-onTop],
+          n:[fx*(1-onTop),fy*(1-onTop),-onTop],e:[q*.65,-.65,-.75],c:.35}
+      }
+      if(u>=1){
+        T.over=T.climbing=null;T.frozen=0;this.ghost=0;this.z=g.to
+        T.hipz+=g.to-base;T.air=0;this.vy=0
+        return true
+      }
+    }}
+  }
+
 }
 // ---------------------------------------------------------------- swordsmen
 export class Fighter extends Man{

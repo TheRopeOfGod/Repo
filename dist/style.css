@@ -13,9 +13,9 @@ button{cursor:pointer;background:transparent;color:inherit;border:0;text-transfo
 button:focus-visible{outline:1px solid #ffc872}
 nav{display:grid;gap:.45vh;margin-left:1.6vw}nav button{position:relative;text-align:left;width:85%;height:calc(4.05 * var(--s));padding-left:calc(4.7 * var(--s));font:calc(1.48 * var(--s)) cin;letter-spacing:.08em;text-shadow:0 2px 6px #000;transition:padding .16s}
 nav button.active{color:#fff8e9;padding-left:calc(5.1 * var(--s))}
-nav button.active:before{content:'';position:absolute;inset:-8% -7% -9% -3%;z-index:-1;background:url(brush.png) left center/100% 100%}
+nav button.active:before{filter:hue-rotate(133deg) brightness(.77) saturate(.72);content:'';position:absolute;inset:-8% -7% -9% -3%;z-index:-1;background:url(brush.png) left center/100% 100%}
 nav button:after{content:'';position:absolute;width:.44em;height:.44em;top:50%;left:7%;transform:translateY(-50%) rotate(45deg);border:1px solid #d5aa64}
-nav .active:after{border-color:white;box-shadow:0 0 0 .11em #921e12,0 0 0 .16em #fff0c8;background:#ffedc5}
+nav .active:after{border-color:white;box-shadow:0 0 0 .11em #174431,0 0 0 .16em #fff0c8;background:#ffedc5}
 #tools,footer,footer span,aside{display:flex;align-items:center;gap:12px}
 #tools{position:fixed;right:3.3vw;top:4.7vh}#tools button,#mobile button{width:43px;height:43px;border:1px solid #fbe0ad69;background:#160e097d;border-radius:50%;display:grid;place-items:center}
 #tools button:hover,.row:hover,#mobile button:active{color:white;border-color:var(--gold);background:#9e291c88}

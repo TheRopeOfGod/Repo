@@ -105,7 +105,17 @@ const lock=()=>mouse?.capture()
 function keys(){
  addEventListener('wheel',e=>{if(!G.paused&&G.mode==='play')G.zoom=clamp((G.zoom||1)+Math.sign(e.deltaY)*.115,.56,1.55);},{passive:true});
  addEventListener('keydown',e=>{if(!G.paused&&G.mode==='play'&&!e.repeat&&e.code==='KeyH')document.body.classList.toggle('clean')});const I=G.in,K=G.keys,set=()=>{I.x=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0);I.y=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0);I.run=!!(K.ShiftLeft||K.ShiftRight);};
-  const leap=()=>{const M=G.M;if(G.mode!=='play'||M.mounted)return;const mv=Math.hypot(I.x,I.y)>.1;if(!M.act&&!M.up){const sv=M.T.yaw;if(mv)M.T.yaw=M.want;const g=M.ledge();if(g&&!M.blk){M.block(false);M.climb(g);return;}M.T.yaw=sv;}if(M.hot||M.blk)M.roll(mv?M.want:M.T.yaw+PI);else if(!M.act&&mv)M.jump();};G.leap=leap;
+  const leap=()=>{
+    const M=G.M
+    if(G.mode!=='play'||M.mounted||M.hp<=0)return
+    const mv=Math.hypot(I.x,I.y)>.1,dir=mv?G.cy+Math.atan2(I.x,I.y):M.T.yaw
+    if(!M.act&&!M.up&&!M.blk){
+      const g=M.ledge(1.12,dir)
+      if(g){M.climb(g);return}
+    }
+    if(M.hot||M.blk)M.roll(mv?dir:M.T.yaw+PI)
+    else if(!M.act&&mv)M.jump()
+  };G.leap=leap;
   addEventListener('keydown',e=>{if(e.repeat){if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();return;}const c=e.code;K[c]=1;set();if(c==='Escape'||c==='KeyP'){if(G.mode!=='title')G.pause(!G.paused);return;}if(G.paused)return;if(G.pick&&/^Digit[1-9]/.test(c)){const i=+c[5]-1;if(i<G.nOpt)G.pick(i);}if(G.mode==='film'&&(c==='Space'||c==='Enter')){G.skip=1;e.preventDefault();}if(G.mode==='play'){if(c==='Space'){e.preventDefault();leap();}if(c==='KeyE')use();if(c==='KeyC'||c==='ControlLeft'){I.low=I.low?0:1;}if(c==='KeyF')G.M.attack('heavy');if(c==='KeyJ')G.M.attack('light');if(c==='KeyK')G.M.block(true);}});
   addEventListener('keyup',e=>{K[e.code]=0;set();if(e.code==='KeyK')G.M?.block(false);});addEventListener('blur',()=>{for(const k in K)K[k]=0;set();G.M?.block(false);});
   const cv=$('canvas');cv.addEventListener('contextmenu',e=>e.preventDefault());addEventListener('contextmenu',e=>e.preventDefault());

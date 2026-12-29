@@ -54,19 +54,63 @@ export class Traveller{
       aim('uarm.R',[.42,.60+j,.02+j],w);aim('farm.R',[-.74,.30,.60+j],w);const b=I['hand.R'],r=sub(this.T[I['farm.R']],this.H[I['farm.R']]);q[b]=qnlerp(q[b],qmul(qax(1,0,0,-.2),qbetween(r,qrot(cq,[-.74,.30,.60])),[]),w);}
     if(A){const lean=(L,a)=>{if(a)for(const b of L)q[b]=qmul(qax(1,0,0,-a),q[b],[]);},spin=(L,a)=>{if(a)for(const b of L)q[b]=qmul(qax(0,0,1,-a),q[b],[]);},U=this.up||(this.up=[4,3,2,1,0].map(n=>[...Array(nb).keys()].filter(b=>{for(let k=b;k>=0;k=m.parent[k])if(k===n)return n||!/leg|foot|toe/.test(m.bones[b]);return false;})));
       const h=A.hd||[0,0,0];lean(U[0],(h[0]||0)*.65);spin(U[0],(h[1]||0)*.6);lean(U[1],(h[0]||0)*.35);spin(U[1],(h[1]||0)*.4);if(h[2])for(const b of U[0])q[b]=qmul(qax(0,1,0,h[2]),q[b],[]);lean(U[2],A.ch||0);spin(U[2],A.tw||0);lean(U[3],A.sp||0);lean(U[4],A.pi||0);}
+    // Wall-relative torso and alternating knee plants. No airborne clip or turn inertia.
+    const climbing=this.climbing
+    if(climbing){
+      const {w,pull}=climbing
+      root[0]*=1-w;root[1]*=1-w
+      for(const n in LW){
+        const b=I[n],pitch=n==='head'?-.17+.54*pull:(.26+.73*pull)*LW[n]
+        q[b]=qnlerp(q[b],qax(1,0,0,-pitch),w)
+      }
+      con.fill(0)
+    }
     // ---- to the world, hips over the ground -------------------------------------------------
     const yq=MT?.q||qax(0,0,1,-this.yaw);for(let b=0;b<nb;b++)q[b]=qmul(yq,q[b],[]);const rw=qrot(yq,root),X=this.pos[0]+rw[0],Y=this.pos[1]+rw[1];
-    const gc=E.ground(X,Y)*.5+E.ground(X+fw[0]*.22,Y+fw[1]*.22)*.25+E.ground(X-fw[0]*.22,Y-fw[1]*.22)*.25;let hz=gc+root[2]-.012-Math.abs(slope)*.10*wm;this.hipz=this.hipz===null?hz:this.hipz+(hz-this.hipz)*(1-Math.exp(-dt*22));this.pos[2]=gc;
-    P[0]=[X,Y,this.hipz+(this.air||0)];if(MT){P[0]=[...MT.at];this.hipz=MT.at[2];}if(A){const o=qrot(yq,[A.dx||0,A.dy||0,0]);P[0]=[X+o[0],Y+o[1],this.hipz+(A.dz||0)];if(A.hz!==undefined)P[0][2]+=(E.ground(P[0][0],P[0][1])+A.hz-P[0][2])*A.hw;}const drop=P[0][2]-this.hipz;const par=m.parent,Hd=this.H;for(let b=1;b<nb;b++){const p=par[b];P[b]=add(P[p],qrot(q[p],sub(Hd[b],Hd[p])));}
+    // Ease out of the last stride into a relaxed stance. Work in body space so
+    // changing heading never leaves an ankle pinned on the wrong side of a hip.
+    const standing=m.warrior&&!A&&!MT&&!climbing&&!this.air&&(!LC.walk||LC.walk==='walk')&&LC.idle!=='crouch'
+    const idleWeight=standing?(1-wm)*(1-Math.max(0,...(this.layers||[]).filter(l=>l.mask!=='up').map(l=>l.w))):0
+    const stance=this.stance=standing?(this.stance??idleWeight)+(idleWeight-(this.stance??idleWeight))*(1-Math.exp(-dt*18)):0
+    const ankles=stance>.001?[-1,1].map(side=>this.toW([.008+side*.131,-.098-side*.028,0])):null
+    const gc=E.ground(X,Y)*.5+E.ground(X+fw[0]*.22,Y+fw[1]*.22)*.25+E.ground(X-fw[0]*.22,Y-fw[1]*.22)*.25;let hz=gc+root[2]-.012-Math.abs(slope)*.10*wm;if(ankles){
+      const low=Math.min(...ankles.map(p=>E.ground(p[0],p[1])))
+      hz+=stance*(.012+clamp(low-gc,-.09,.025))
+    }
+    this.hipz=this.hipz===null?hz:this.hipz+(hz-this.hipz)*(1-Math.exp(-dt*22));this.pos[2]=gc;
+    P[0]=[X,Y,this.hipz+(this.air||0)];if(MT){P[0]=[...MT.at];this.hipz=MT.at[2];}if(A){const o=qrot(yq,[A.dx||0,A.dy||0,0]);P[0]=[X+o[0],Y+o[1],this.hipz+(A.dz||0)];if(A.hz!==undefined)P[0][2]+=(E.ground(P[0][0],P[0][1])+A.hz-P[0][2])*A.hw;}const drop=P[0][2]-this.hipz;const par=m.parent,Hd=this.H;for(let b=1;b<nb;b++){const p=par[b];const boneOffset=sub(Hd[b],Hd[p])
+      if(m.warrior&&(b===I['uarm.R']||b===I['uarm.L'])){boneOffset[0]*=.755;boneOffset[2]-=.032}
+      P[b]=add(P[p],qrot(q[p],boneOffset));}
     // ---- feet: locked while they carry weight, bent knees by two-bone IK ------------------------
     for(const s of['L','R']){const F=this.feet[s],k=s==='L'?0:1,ul=I['uleg.'+s],ll=I['lleg.'+s],fo=I['foot.'+s],to=I['toe.'+s],an=P[fo],lift=an[2]-(this.hipz-root[2]+.012+Math.abs(slope)*.10*wm-0)-Hd[fo][2]+.0;
       const c=con[k];if(c>.5&&!F.on){F.on=true;F.x=an[0];F.y=an[1];F.age=0;const fd=qrot(q[fo],[0,1,0]);if(v>.15||F.first===undefined)this.steps.push({x:an[0],y:an[1],yaw:Math.atan2(fd[0],fd[1]),side:s,run:wr});F.first=1;}else if(c<.35)F.on=false;
       if(this.air>.04)F.on=false;if(F.on){F.age+=dt;if(v<.05&&Math.hypot(F.x-an[0],F.y-an[1])>.13){F.on=false;}}
-      F.w+=((F.on?1:0)-F.w)*(1-Math.exp(-dt*(F.on?30:16)));const w=F.w*(1-.6*wr),tx0=an[0]+((F.x??an[0])-an[0])*w,ty0=an[1]+((F.y??an[1])-an[1])*w;let tx=tx0,ty=ty0;const gz=E.ground(tx,ty);let tz=gz+Hd[fo][2]+Math.max(lift-drop,0)*(1-.7*F.w)-.022*F.w;
-      const ft=MT?MT.feet[s]:this.hold&&this.aw>.002?(A&&A['f'+s])||this.hold[s]:null;if(ft){const w=MT?1:this.aw,z=ft.z??E.ground(ft.x,ft.y)+Hd[fo][2]-.022;tx+=(ft.x-tx)*w;ty+=(ft.y-ty)*w;tz+=(z-tz)*w;}const hp=P[ul],l1=len(sub(Hd[ll],Hd[ul])),l2=len(sub(Hd[fo],Hd[ll])),vv=sub([tx,ty,tz],hp);let d=len(vv);const mxl=(l1+l2)*.988,soft=mxl*.96;if(d>soft)d=mxl-(mxl-soft)*Math.exp(-(d-soft)/(mxl-soft));const dv=norm(vv),kn=P[ll];let pole=sub(kn,hp);pole=sub(pole,mul(dv,dot(pole,dv)));const ff=qrot(q[0],[0,1,0]);pole=add(norm(pole),mul(norm(sub(ff,mul(dv,dot(ff,dv)))),.7));if(ft&&ft.k){const aw=MT?1:this.aw;pole=add(mul(norm(pole),1-ft.kw*aw),mul(norm(ft.k),ft.kw*aw*1.6));}pole=norm(sub(pole,mul(dv,dot(pole,dv))));
+      F.w+=((F.on?1:0)-F.w)*(1-Math.exp(-dt*(F.on?30:16)));const w=F.w*(1-.6*wr),tx0=an[0]+((F.x??an[0])-an[0])*w,ty0=an[1]+((F.y??an[1])-an[1])*w;let tx=tx0,ty=ty0;
+      if(ankles){
+        tx+=(ankles[k][0]-tx)*stance;ty+=(ankles[k][1]-ty)*stance
+        if(stance>.98){F.x=tx;F.y=ty}
+      }
+      const gz=E.ground(tx,ty);let tz=gz+Hd[fo][2]+Math.max(lift-drop,0)*(1-.7*F.w)-.022*F.w;
+      if(ankles)tz+=(gz+Hd[fo][2]-.012-tz)*stance
+      if(climbing){
+        const {c,w,wave,edge}=climbing,sg=k?1:-1
+        const rise=sm(.12,.58,c)*(1-sm(.58,.88,c))
+        const f=this.dW([sg*.145,clamp(edge-.16,.045,.30)+rise*(k?.17:.04),0])
+        tx+=(this.pos[0]+f[0]-tx)*w;ty+=(this.pos[1]+f[1]-ty)*w
+        tz+=(P[0][2]-.675-sg*.145*wave*(1-c)+rise*(k?.44:.17)-tz)*w
+        const foot=qmul(yq,qax(1,0,0,-.51*(1-rise)),[])
+        q[fo]=qnlerp(q[fo],foot,w);q[to]=qnlerp(q[to],foot,w)
+      }
+      const ft=MT?MT.feet[s]:this.hold&&this.aw>.002?(A&&A['f'+s])||this.hold[s]:null;if(ft){const w=MT?1:this.aw,z=ft.z??E.ground(ft.x,ft.y)+Hd[fo][2]-.022;tx+=(ft.x-tx)*w;ty+=(ft.y-ty)*w;tz+=(z-tz)*w;}const hp=P[ul],l1=len(sub(Hd[ll],Hd[ul])),l2=len(sub(Hd[fo],Hd[ll])),vv=sub([tx,ty,tz],hp);let d=len(vv);const mxl=(l1+l2)*(.988+.010*stance),soft=mxl*(.96+.033*stance);if(d>soft)d=mxl-(mxl-soft)*Math.exp(-(d-soft)/(mxl-soft));const dv=norm(vv),kn=P[ll];let pole=sub(kn,hp);pole=sub(pole,mul(dv,dot(pole,dv)));const ff=qrot(q[0],[0,1,0]);pole=add(norm(pole),mul(norm(sub(ff,mul(dv,dot(ff,dv)))),.7));if(ankles){
+        // Use the foot heading as the bend direction when the leg is nearly straight.
+        const axis=this.dW([k?.085:-.085,1,0])
+        pole=add(mul(norm(pole),1-stance),mul(axis,stance))
+      }
+      if(climbing)pole=this.dW([k?.55:-.55,1,.1]);if(ft&&ft.k){const aw=MT?1:this.aw;pole=add(mul(norm(pole),1-ft.kw*aw),mul(norm(ft.k),ft.kw*aw*1.6));}pole=norm(sub(pole,mul(dv,dot(pole,dv))));
       const ca=clamp((l1*l1+d*d-l2*l2)/(2*l1*d),-1,1),sa=Math.sqrt(1-ca*ca),K=add(hp,add(mul(dv,l1*ca),mul(pole,l1*sa))),A2=add(hp,mul(dv,d));
       q[ul]=qmul(qbetween(sub(kn,hp),sub(K,hp)),q[ul],[]);q[ll]=qmul(qbetween(sub(an,kn),sub(A2,K)),q[ll],[]);P[ll]=K;P[fo]=A2;
-      const e=.10,nx=-(E.ground(tx+e,ty)-E.ground(tx-e,ty))/(2*e),ny=-(E.ground(tx,ty+e)-E.ground(tx,ty-e))/(2*e),fd=qrot(q[fo],[0,1,0]),yw=ft&&ft.yaw!==undefined?ft.yaw:Math.atan2(fd[0],fd[1]),flat=qmul(qbetween([0,0,1],[nx,ny,1]),qax(0,0,1,-yw),[]),fk=Math.max(sm(.55,1,c)*F.w*.92,ft?(MT?1:this.aw)*(ft.flat??1):0);q[fo]=qnlerp(q[fo],flat,fk);q[to]=qnlerp(q[to],flat,fk*.9);P[to]=add(A2,qrot(q[fo],sub(Hd[to],Hd[fo])));}
+      const e=.10,nx=-(E.ground(tx+e,ty)-E.ground(tx-e,ty))/(2*e),ny=-(E.ground(tx,ty+e)-E.ground(tx,ty-e))/(2*e),fd=qrot(q[fo],[0,1,0]),footYaw=ft&&ft.yaw!==undefined?ft.yaw:Math.atan2(fd[0],fd[1]),
+        yw=footYaw+stance*wrap(this.yaw+(k?.085:-.085)-footYaw),flat=qmul(qbetween([0,0,1],[nx,ny,1]),qax(0,0,1,-yw),[]),fk=Math.max(sm(.55,1,c)*F.w*.92,ft?(MT?1:this.aw)*(ft.flat??1):0);q[fo]=qnlerp(q[fo],flat,fk);q[to]=qnlerp(q[to],flat,fk*.9);P[to]=add(A2,qrot(q[fo],sub(Hd[to],Hd[fo])));}
     if(A){this.arm('R',A.R);this.arm('L',A.L);}else if(this.over){if(this.over.L)this.arm('L',this.over.L);if(this.over.R)this.arm('R',this.over.R);}this.cloth(dt,st,gust);this.matrices();}
   // ---- actions: his own frame to the world and back; arms reach for a point, the hand closes around it --------
   toW(p){const c=Math.cos(this.yaw),s=Math.sin(this.yaw);return[this.pos[0]+p[0]*c+p[1]*s,this.pos[1]-p[0]*s+p[1]*c,this.pos[2]+p[2]];}
@@ -89,10 +133,10 @@ export class Traveller{
   colliders(){const c=this.caps;let n=0;const A=(b,a,e,ra,rb,mask)=>{const p=this.at(b,a),q=this.at(b,e);c.set([p[0],p[1],p[2],q[0],q[1],q[2],ra,rb,mask],n*9);n++;},H=this.H,T=this.T,I=this.I;
     const Q=this.bulk||1,fit=this.m.warrior;for(const s of[-1,1]){A('hips',[s*.080,-.012,.90],[s*.072,-.005,1.08],fit?.103:.122,fit?.097:.108,3);A('chest',[s*.070,0,1.12],[s*.085*Q,-.012,1.36],.112*Q,.120*Q,1);A('chest',[s*.085,-.012,1.36],[s*.10*Q,-.02,1.455],.115*Q,.070*Q,1);}
     A('chest',[0,-.03,1.30],[0,-.01,1.50],.125*Q,.090*Q,5);
-    for(const s of['L','R']){const u=I['uarm.'+s],f=I['farm.'+s],h=I['hand.'+s],a=I['uleg.'+s],l=I['lleg.'+s],o=I['foot.'+s];A('uarm.'+s,H[u],T[u],fit?.105:.066*Q,fit?.082:.060*Q,1);A('farm.'+s,H[f],T[f],.062,.058,1);A('hand.'+s,H[h],T[I['fin2.'+s]],.060,.052,1);A('uleg.'+s,H[a],T[a],fit?.095:.098+(Q>1?.008:0),fit?.084:.078+(Q>1?.018:0),3);A('lleg.'+s,H[l],T[l],fit?.073:.074+(Q>1?.020:0),fit?.067:.066+(Q>1?.008:0),3);}
+    for(const s of['L','R']){const u=I['uarm.'+s],f=I['farm.'+s],h=I['hand.'+s],a=I['uleg.'+s],l=I['lleg.'+s],o=I['foot.'+s];A('uarm.'+s,H[u],T[u],fit?.084:.066*Q,fit?.073:.060*Q,1);A('farm.'+s,H[f],T[f],.062,.058,1);A('hand.'+s,H[h],T[I['fin2.'+s]],.060,.052,1);A('uleg.'+s,H[a],T[a],fit?.095:.098+(Q>1?.008:0),fit?.084:.078+(Q>1?.018:0),3);A('lleg.'+s,H[l],T[l],fit?.073:.074+(Q>1?.020:0),fit?.067:.066+(Q>1?.008:0),3);}
     const m=this.m,mid=add(m.hilt,mul(sub(m.tip,m.hilt),.38));A('hips',mid,m.tip,.030,.026,1);A('head',[0,.02,1.62],[0,.045,1.78],.10,.15,4);A('hips',add(m.skin,[0,0,-.10]),add(m.skin,[0,0,.08]),.03,.03,1);this.nc=n;}
   skirtField(){const c=this.cl.skirt||this.cl.rings,nu=c.nu,nv=c.nv,x=c.x,K=36,F=this.sf||(this.sf={K,nv,cx:new Float32Array(nv),cy:new Float32Array(nv),z:new Float32Array(nv),r:new Float32Array(nv*K)});for(let i=0;i<nv;i++){let a=0,b=0,z=0;for(let j=0;j<nu;j++){const k=(i*nu+j)*3;a+=x[k];b+=x[k+1];z+=x[k+2];}a/=nu;b/=nu;z/=nu;F.cx[i]=a;F.cy[i]=b;F.z[i]=z;const R=F.r.subarray(i*K,i*K+K);R.fill(0);for(let j=0;j<nu;j++){const k=(i*nu+j)*3,dx=x[k]-a,dy=x[k+1]-b,r=Math.hypot(dx,dy),q=Math.floor((Math.atan2(dy,dx)/6.28319+.5)*K)%K;for(let e=-1;e<=1;e++){const m=(q+e+K)%K;if(r>R[m])R[m]=r;}}}return F;}
   cloth(dt,st,gust){this.matrices();dt+=this.cdt||0;if(this.still){this.cdt=0;for(const n in this.cl){const c=this.cl[n],g=this.skinCloth(n);c.x.set(g);c.p.set(g);c.tp.set(g);c.v.fill(0);c.placed=true;c.first=false;}this.nc=0;return;}if(dt<(this.lazy?.032:.0115)){this.cdt=dt;return;}this.cdt=0;this.capsP.set(this.caps);const had=this.nc;this.colliders();if(!had)this.capsP.set(this.caps);const E=this.env,t=this.t,D=E.windDir,gx=this.pos[0],gy=this.pos[1];let gm=this.pos[2];for(let i=0;i<8;i++){const a=i*.7854,r=i&1?.8:.45,z=E.ground(gx+Math.cos(a)*r,gy+Math.sin(a)*r);if(z>gm&&z<this.pos[2]+1.2)gm=z;}const V=E.windSpeed(t),up=.10+.22*st,wind=(x,y,z,o)=>{const a=Math.sin(x*2.1+y*1.3-t*6.1)+.6*Math.sin(x*4.3-y*3.7+z*2.9-t*9.7),b=Math.sin(y*2.6+z*3.1-t*7.3)+.6*Math.sin(x*5.1+z*4.4-t*11.3),k=V*.16;o[0]=D[0]*V+k*a;o[1]=D[1]*V+k*b;o[2]=V*up*(.6+.4*Math.sin(t*2.3))+k*.7*Math.sin(x*3.3+y*2.2+t*8.1);};
     for(const n in this.cl){const c=this.cl[n],g=this.skinCloth(n);if(c.first&&!c.placed){c.x.set(g);c.p.set(g);c.placed=true;}if(n==='cloak'&&(this.cl.skirt||this.cl.rings)){c.field=this.skirtField();const low=clamp((.92-(this.P[0][2]-this.pos[2]))/.3,0,1);c.margin=.022+.046*low;}c.step(Math.min(dt,.034),g,this.caps,this.capsP,this.nc,wind,gm,this.m.cloth.linen?(n==='rings'?(dt>.02?3:2):dt>.02?5:3):n==='cloak'?(dt>.02?6:4):(dt>.02?5:this.sub||4));}}
-  teleport(x,y,yaw){this.pos=[x,y,this.env.ground(x,y)];this.yaw=yaw;this.speed=0;this.hipz=null;this.nc=0;this.feet={L:{w:0},R:{w:0}};for(const n in this.cl){const c=this.cl[n];c.first=true;c.placed=false;c.v.fill(0);}}
+  teleport(x,y,yaw){this.pos=[x,y,this.env.ground(x,y)];this.yaw=yaw;this.speed=0;this.stance=undefined;this.hipz=null;this.nc=0;this.feet={L:{w:0},R:{w:0}};for(const n in this.cl){const c=this.cl[n];c.first=true;c.placed=false;c.v.fill(0);}}
 }
